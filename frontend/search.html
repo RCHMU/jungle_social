@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Search - Jungle Social</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(145deg, #0a2f1f 0%, #1c4d2d 100%);
+            min-height: 100vh;
+        }
+        .bg-jungle-dark { background-color: #0a2f1f; }
+        .bg-jungle-light { background-color: #2d6a4f; }
+    </style>
+</head>
+<body>
+    <nav class="bg-jungle-dark/90 backdrop-blur-md p-4 sticky top-0 z-50 border-b border-green-700">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="font-fredoka text-2xl text-green-400" style="font-family: 'Fredoka One', cursive;"><i class="fas fa-tree"></i> Jungle Social</h1>
+            <div class="flex gap-4">
+                <a href="/home" class="text-white hover:text-green-300"><i class="fas fa-home"></i> Home</a>
+                <a href="/profile-page" class="text-white hover:text-green-300"><i class="fas fa-user"></i> Profile</a>
+                <a href="/search-page" class="text-white hover:text-green-300"><i class="fas fa-search"></i> Search</a>
+                <button id="logoutBtn" class="bg-red-600 px-3 py-1 rounded-full text-sm"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </div>
+    </nav>
+    <div class="container mx-auto p-6">
+        <div class="bg-jungle-light/40 rounded-2xl p-4 mb-6">
+            <input type="text" id="searchInput" placeholder="🔍 Search by username..." class="w-full p-3 rounded-full bg-green-900 text-white border border-green-500 focus:outline-none">
+        </div>
+        <div id="searchResults" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="userMediaArea" class="mt-10">
+            <h3 class="text-white text-2xl" id="selectedUserTitle"></h3>
+            <div id="userMediaGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4"></div>
+        </div>
+    </div>
+    <script>
+        const token = localStorage.getItem('access_token');
+        if (!token) window.location.href = '/';
+
+        document.getElementById('logoutBtn').onclick = () => {
+            localStorage.clear();
+            window.location.href = '/';
+        };
+
+        // Helper function to download file with authentication
+        async function downloadMedia(mediaId, filename) {
+            try {
+                const response = await fetch(`/api/download/${mediaId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!response.ok) {
+                    alert('Download failed: ' + response.statusText);
+                    return;
+                }
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename || 'download';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                alert('Error downloading: ' + err.message);
+            }
+        }
+
+        let searchTimeout;
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const q = e.target.value;
+                if (q.length < 2) return;
+                fetch(`/api/search-users?q=${q}`)
+                    .then(res => res.json())
+                    .then(users => {
+                        const container = document.getElementById('searchResults');
+                        container.innerHTML = users.map(u => `<div class="bg-jungle-dark p-3 rounded-xl cursor-pointer hover:bg-green-800 user-card" data-id="${u.id}" data-username="${u.username}"><i class="fas fa-user"></i> ${u.username}</div>`).join('');
+                        document.querySelectorAll('.user-card').forEach(card => {
+                            card.onclick = () => loadUserMedia(card.dataset.id, card.dataset.username);
+                        });
+                    });
+            }, 300);
+        });
+
+        async function loadUserMedia(userId, username) {
+            document.getElementById('selectedUserTitle').innerHTML = `📸 Media of @${username}`;
+            const res = await fetch(`/api/user-media/${userId}`);
+            const media = await res.json();
+            const grid = document.getElementById('userMediaGrid');
+            grid.innerHTML = '';
+            if (media.length === 0) {
+                grid.innerHTML = '<p class="text-white">No media uploaded yet.</p>';
+                return;
+            }
+            media.forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'bg-jungle-light/40 rounded-xl p-3';
+                if (m.media_type === 'photo') {
+                    card.innerHTML = `<img src="${m.file_path}" class="rounded w-full h-40 object-cover"><div class="flex justify-between mt-2"><span class="text-white text-sm">📷</span><button class="download-btn bg-green-600 px-2 py-1 rounded text-xs" data-id="${m.id}" data-filename="${m.file_path.split('/').pop()}">Download</button></div>`;
+                } else {
+                    card.innerHTML = `<audio controls src="${m.file_path}" class="w-full"></audio><div class="flex justify-between mt-2"><span class="text-white text-sm">🎵</span><button class="download-btn bg-green-600 px-2 py-1 rounded text-xs" data-id="${m.id}" data-filename="${m.file_path.split('/').pop()}">Download</button></div>`;
+                }
+                grid.appendChild(card);
+            });
+            // attach download events
+            document.querySelectorAll('.download-btn').forEach(btn => {
+                btn.onclick = (e) => {
+                    const id = btn.getAttribute('data-id');
+                    const filename = btn.getAttribute('data-filename');
+                    downloadMedia(id, filename);
+                };
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jungle Social - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0a2f1f, #1c4d2d);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background: rgba(30, 58, 47, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+            width: 450px;
+            padding: 2rem;
+            border: 1px solid #4ade80;
+            animation: fadeUp 0.6s ease-out;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-active {
+            background-color: #2d6a4f;
+            color: white;
+            border-radius: 2rem;
+        }
+        input {
+            background: #1e3a2f;
+            border: 1px solid #4ade80;
+            color: white;
+            border-radius: 2rem;
+            padding: 0.75rem 1rem;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        button {
+            transition: all 0.2s;
+        }
+        button:hover {
+            transform: scale(1.02);
+        }
+        .error-msg {
+            color: #f87171;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="text-center mb-6">
+            <i class="fas fa-tree text-5xl text-green-400"></i>
+            <h1 class="font-fredoka text-3xl text-white mt-2">Jungle Social</h1>
+            <p class="text-green-300">Share & Explore</p>
+        </div>
+        <div class="flex gap-2 mb-6">
+            <button id="loginTab" class="tab-active flex-1 py-2 font-semibold">🐒 Log In</button>
+            <button id="registerTab" class="flex-1 py-2 font-semibold text-white">🌱 Sign Up</button>
+        </div>
+        <div id="loginForm">
+            <input type="text" id="loginUsername" placeholder="Username">
+            <input type="password" id="loginPassword" placeholder="Password">
+            <button id="doLogin" class="bg-green-600 w-full py-2 rounded-full text-white font-bold"><i class="fas fa-sign-in-alt"></i> Login</button>
+        </div>
+        <div id="registerForm" style="display: none;">
+            <input type="text" id="regUsername" placeholder="Username">
+            <input type="email" id="regEmail" placeholder="Email">
+            <input type="password" id="regPassword" placeholder="Password">
+            <button id="doRegister" class="bg-green-600 w-full py-2 rounded-full text-white font-bold"><i class="fas fa-user-plus"></i> Sign Up</button>
+        </div>
+        <div class="text-center mt-4 text-green-300 text-sm">
+            <i class="fab fa-google"></i> Google Login coming soon
+        </div>
+        <div id="message" class="error-msg"></div>
+    </div>
+    <script>
+        const loginDiv = document.getElementById('loginForm');
+        const regDiv = document.getElementById('registerForm');
+        const loginTab = document.getElementById('loginTab');
+        const regTab = document.getElementById('registerTab');
+        const messageDiv = document.getElementById('message');
+
+        loginTab.onclick = () => {
+            loginDiv.style.display = 'block';
+            regDiv.style.display = 'none';
+            loginTab.classList.add('tab-active');
+            regTab.classList.remove('tab-active');
+            messageDiv.innerText = '';
+        };
+        regTab.onclick = () => {
+            loginDiv.style.display = 'none';
+            regDiv.style.display = 'block';
+            regTab.classList.add('tab-active');
+            loginTab.classList.remove('tab-active');
+            messageDiv.innerText = '';
+        };
+
+        async function handleRegister() {
+            const username = document.getElementById('regUsername').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            if (!username || !email || !password) {
+                messageDiv.innerText = 'All fields required!';
+                return;
+            }
+            const formData = new FormData();
+            formData.append('username', username);
+            formData.append('email', email);
+            formData.append('password', password);
+            try {
+                const res = await fetch('/api/register', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (res.ok) {
+                    localStorage.setItem('access_token', data.access_token);
+                    localStorage.setItem('username', data.username);
+                    window.location.href = '/home';
+                } else {
+                    // data.detail might be string or object
+                    const errMsg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
+                    messageDiv.innerText = errMsg || 'Registration failed';
+                }
+            } catch (err) {
+                messageDiv.innerText = 'Network error: ' + err.message;
+            }
+        }
+
+        async function handleLogin() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            if (!username || !password) {
+                messageDiv.innerText = 'Username and password required';
+                return;
+            }
+            const formData = new FormData();
+            formData.append('username', username);
+            formData.append('password', password);
+            try {
+                const res = await fetch('/api/login', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (res.ok) {
+                    localStorage.setItem('access_token', data.access_token);
+                    localStorage.setItem('username', data.username);
+                    window.location.href = '/home';
+                } else {
+                    const errMsg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
+                    messageDiv.innerText = errMsg || 'Login failed';
+                }
+            } catch (err) {
+                messageDiv.innerText = 'Network error: ' + err.message;
+            }
+        }
+
+        document.getElementById('doRegister').onclick = handleRegister;
+        document.getElementById('doLogin').onclick = handleLogin;
+    </script>
+</body>
+</html>

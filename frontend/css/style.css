@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@300;400;600&display=swap');
+.font-fredoka { font-family: 'Fredoka One', cursive; }
+.font-poppins { font-family: 'Poppins', sans-serif; }
+
+.jungle-bg {
+    background: linear-gradient(145deg, #0a2f1f 0%, #1c4d2d 100%);
+    min-height: 100vh;
+}
+.bg-jungle-dark { background-color: #0a2f1f; }
+.bg-jungle-light { background-color: #2d6a4f; }
+
+.transition {
+    transition: all 0.2s ease;
+}
+.card-hover:hover {
+    transform: scale(1.02);
+    box-shadow: 0 10px 25px -5px rgba(74, 222, 128, 0.5);
+}
